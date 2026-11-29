@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0" />
+  <meta name="description" content="AirWise — GenAI-powered urban air quality assistant. Get personalised low-emission routines, indoor air hacks, and sustainable alternatives tailored to your location and lifestyle." />
+  <meta name="theme-color" content="#0f172a" />
+  <title>AirWise — Breathe Smarter Through Smog Season</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- Skip to main content (accessibility) -->
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <header class="site-header" role="banner">
+    <div class="container header-inner">
+      <div class="logo">
+        <span class="logo-icon" aria-hidden="true">🌬️</span>
+        <span class="logo-text">AirWise</span>
+      </div>
+      <p class="tagline">Breathe smarter through smog season.</p>
+      <nav aria-label="Primary navigation">
+        <button id="themeToggle" class="btn-icon" aria-label="Toggle light/dark theme" title="Toggle theme">
+          <span aria-hidden="true" id="themeIcon">🌙</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" role="main">
+    <!-- ======================= STEP 1: Location ======================== -->
+    <section id="locationSection" class="section-card animate-in" aria-labelledby="locationHeading">
+      <div class="container">
+        <h1 id="locationHeading" class="section-title">
+          <span aria-hidden="true">📍</span> Where are you?
+        </h1>
+        <p class="section-desc">Enter your city or area to get personalised air quality guidance.</p>
+
+        <div class="location-input-group">
+          <div class="combobox-wrapper" id="locationCombobox">
+            <label for="locationInput" class="form-label">City or area name</label>
+            <div class="input-row">
+              <input
+                type="text"
+                id="locationInput"
+                class="form-input"
+                role="combobox"
+                aria-expanded="false"
+                aria-haspopup="listbox"
+                placeholder="e.g. Delhi, Mumbai, London…"
+                autocomplete="off"
+                aria-autocomplete="list"
+                aria-controls="locationResults"
+                maxlength="200"
+              />
+              <button id="geolocateBtn" class="btn btn-secondary" type="button" aria-label="Use my current location">
+                <span aria-hidden="true">🎯</span> My Location
+              </button>
+            </div>
+            <ul
+              id="locationResults"
+              role="listbox"
+              class="autocomplete-list hidden"
+              aria-label="Location suggestions"
+            ></ul>
+          </div>
+        </div>
+
+        <div id="locationError" class="error-msg hidden" role="alert" aria-live="polite"></div>
+        <div id="locationStatus" class="status-msg hidden" role="status" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- ======================= STEP 2: Profile ======================== -->
+    <section id="profileSection" class="section-card hidden animate-in" aria-labelledby="profileHeading">
+      <div class="container">
+        <h2 id="profileHeading" class="section-title">
+          <span aria-hidden="true">👨‍👩‍👧</span> Your Household Profile
+        </h2>
+        <p class="section-desc">Help us tailor advice to your household — this data is never stored or logged.</p>
+
+        <form id="profileForm" novalidate>
+          <!-- Household composition -->
+          <fieldset class="form-fieldset">
+            <legend class="fieldset-legend">Household composition</legend>
+            <div class="form-row three-cols">
+              <div class="form-group">
+                <label for="adults" class="form-label">Adults <span class="req" aria-label="required">*</span></label>
+                <input type="number" id="adults" name="adults" class="form-input" min="0" max="20" value="2" required aria-describedby="adultsError" />
+                <span id="adultsError" class="field-error hidden" role="alert"></span>
+              </div>
+              <div class="form-group">
+                <label for="children" class="form-label">Children</label>
+                <input type="number" id="children" name="children" class="form-input" min="0" max="20" value="0" />
+              </div>
+              <div class="form-group">
+                <label for="elderly" class="form-label">Elderly (60+)</label>
+                <input type="number" id="elderly" name="elderly" class="form-input" min="0" max="20" value="0" />
+              </div>
+            </div>
+          </fieldset>
+
+          <!-- Health sensitivities -->
+          <fieldset class="form-fieldset">
+            <legend class="fieldset-legend">Health sensitivities <span class="req" aria-label="required">*</span></legend>
+            <div class="checkbox-grid" role="group">
+              <label class="checkbox-label">
+                <input type="checkbox" name="sensitivity" value="none" checked /> No sensitivities
+              </label>
+              <label class="checkbox-label">
+                <input type="checkbox" name="sensitivity" value="asthma" /> Asthma / COPD
+              </label>
+              <label class="checkbox-label">
+                <input type="checkbox" name="sensitivity" value="heart_condition" /> Heart condition
+              </label>
+              <label class="checkbox-label">
+                <input type="checkbox" name="sensitivity" value="pregnancy" /> Pregnancy
+              </label>
+            </div>
+            <span id="sensitivityError" class="field-error hidden" role="alert"></span>
+          </fieldset>
+
+          <!-- Commute -->
+          <div class="form-group">
+            <label for="commuteMode" class="form-label">How do you usually commute? <span class="req">*</span></label>
+            <select id="commuteMode" name="commute_mode" class="form-select" required aria-describedby="commuteModeError">
+              <option value="car">🚗 Car / SUV</option>
+              <option value="two_wheeler">🛵 Two-wheeler</option>
+              <option value="public_transport" selected>🚌 Public transport</option>
+              <option value="walk_cycle">🚶 Walk / Cycle</option>
+              <option value="work_from_home">🏠 Work from home</option>
+            </select>
+            <span id="commuteModeError" class="field-error hidden" role="alert"></span>
+          </div>
+
+          <!-- Home type -->
+          <div class="form-row two-cols">
+            <div class="form-group">
+              <label for="homeType" class="form-label">Home type <span class="req">*</span></label>
+              <select id="homeType" name="home_type" class="form-select" required>
+                <option value="apartment" selected>🏢 Apartment / Flat</option>
+                <option value="house">🏡 House / Villa</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="budgetLevel" class="form-label">Budget for air quality improvements</label>
+              <select id="budgetLevel" name="budget_level" class="form-select">
+                <option value="low">💰 Low — free fixes only</option>
+                <option value="medium" selected>💰💰 Medium — some investment OK</option>
+                <option value="high">💰💰💰 High — open to larger spend</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Air purifier -->
+          <fieldset class="form-fieldset">
+            <legend class="fieldset-legend">Do you have an air purifier?</legend>
+            <div class="radio-row">
+              <label class="radio-label">
+                <input type="radio" name="has_air_purifier" value="true" /> Yes
+              </label>
+              <label class="radio-label">
+                <input type="radio" name="has_air_purifier" value="false" checked /> No
+              </label>
+            </div>
+          </fieldset>
+
+          <!-- Cooking & heating -->
+          <div class="form-row two-cols">
+            <div class="form-group">
+              <label for="cookingFuel" class="form-label">Primary cooking fuel <span class="req">*</span></label>
+              <select id="cookingFuel" name="cooking_fuel" class="form-select" required>
+                <option value="lpg" selected>🔥 LPG / PNG</option>
+                <option value="induction">⚡ Induction</option>
+                <option value="wood_biomass">🪵 Wood / Biomass</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="heatingMethod" class="form-label">Heating method</label>
+              <select id="heatingMethod" name="heating_method" class="form-select">
+                <option value="none" selected>❄️ None / Fans only</option>
+                <option value="electric">⚡ Electric heater</option>
+                <option value="wood_coal">🪵 Wood / Coal</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Mode toggle -->
+          <fieldset class="form-fieldset mode-toggle-group">
+            <legend class="fieldset-legend">Plan type</legend>
+            <div class="toggle-row">
+              <label class="toggle-label">
+                <input type="radio" name="plan_mode" value="family" checked /> 👨‍👩‍👧 Family plan
+              </label>
+              <label class="toggle-label">
+                <input type="radio" name="plan_mode" value="community" /> 🏘️ Community / Neighbourhood plan
+              </label>
+            </div>
+          </fieldset>
+
+          <div id="profileError" class="error-msg hidden" role="alert" aria-live="polite"></div>
+
+          <button id="submitBtn" type="submit" class="btn btn-primary btn-large" aria-describedby="submitDesc">
+            <span id="submitBtnText">✨ Get My Air Plan</span>
+            <span id="submitSpinner" class="spinner hidden" aria-hidden="true"></span>
+          </button>
+          <p id="submitDesc" class="form-hint">Estimates are approximate, not medical advice. Data is never stored.</p>
+        </form>
+      </div>
+    </section>
+
+    <!-- ======================= STEP 3: Results ======================== -->
+    <section id="resultsSection" class="hidden" aria-labelledby="resultsHeading" aria-live="polite">
+      <div class="container">
+        <div class="results-header">
+          <h2 id="resultsHeading" class="section-title">Your AirWise Plan</h2>
+          <div class="results-actions">
+            <button id="backBtn" class="btn btn-secondary" type="button">← Change Profile</button>
+            <label class="toggle-switch-label" for="communityToggle">
+              <span>Community mode</span>
+              <input type="checkbox" id="communityToggle" class="toggle-switch-input" role="switch" aria-checked="false" />
+              <span class="toggle-switch-track" aria-hidden="true"></span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Live status bar -->
+        <div id="liveBar" class="live-bar">
+          <span class="live-indicator"><span class="live-dot" aria-hidden="true"></span><span class="live-label">LIVE</span></span>
+          <span id="liveUpdated" class="live-updated">Updated —</span>
+          <span id="liveCountdown" class="live-countdown" aria-hidden="true"></span>
+          <label class="live-auto" for="autoRefreshToggle">
+            <input type="checkbox" id="autoRefreshToggle" checked /> Auto-refresh every 5 min
+          </label>
+          <button id="refreshBtn" class="btn btn-secondary btn-small" type="button" aria-label="Refresh live air quality now">
+            <span aria-hidden="true">🔄</span> Refresh
+          </button>
+        </div>
+        <div id="liveAnnouncer" class="sr-only" role="status" aria-live="polite"></div>
+
+        <!-- Conditions changed banner -->
+        <div id="changeBanner" class="change-banner hidden" role="alert">
+          <span id="changeText">Air quality has changed since your plan was generated.</span>
+          <button id="regenPlanBtn" class="btn btn-primary btn-small" type="button">Update my plan</button>
+        </div>
+
+        <!-- Health warning -->
+        <div id="healthWarning" class="health-warning hidden" role="alert" aria-live="assertive">
+          <div class="warning-icon" aria-hidden="true">⚠️</div>
+          <div class="warning-text">
+            <strong>Health Alert</strong>
+            <p id="healthWarningText"></p>
+            <p class="warning-note">⚕️ Consult a doctor if you experience respiratory symptoms. This is general guidance, not medical advice.</p>
+          </div>
+        </div>
+
+        <!-- Fallback banner -->
+        <div id="fallbackBanner" class="fallback-banner hidden" role="status">
+          <span aria-hidden="true">🤖</span>
+          <span id="fallbackText">Showing rule-based guidance — AI service not available.</span>
+        </div>
+
+        <!-- AQI Hero Card -->
+        <div id="aqiCard" class="aqi-card" aria-labelledby="aqiCardTitle">
+          <div class="aqi-left">
+            <h3 id="aqiCardTitle" class="aqi-location"></h3>
+            <div class="aqi-category-row">
+              <span id="aqiIcon" class="aqi-icon" aria-hidden="true"></span>
+              <span id="aqiLabel" class="aqi-label"></span>
+            </div>
+            <p id="aqiSummary" class="aqi-summary"></p>
+          </div>
+          <div class="aqi-metrics">
+            <div class="aqi-hero-number">
+              <span id="aqiValue" class="aqi-value">—</span>
+              <span class="aqi-unit">US AQI</span>
+            </div>
+            <div class="metrics-grid">
+              <div class="metric-chip">
+                <span class="metric-label">PM2.5</span>
+                <span id="metricPm25" class="metric-value">—</span>
+                <span class="metric-unit">µg/m³</span>
+              </div>
+              <div class="metric-chip">
+                <span class="metric-label">PM10</span>
+                <span id="metricPm10" class="metric-value">—</span>
+                <span class="metric-unit">µg/m³</span>
+              </div>
+              <div class="metric-chip">
+                <span class="metric-label">🌡️ Temp</span>
+                <span id="metricTemp" class="metric-value">—</span>
+                <span class="metric-unit">°C</span>
+              </div>
+              <div class="metric-chip">
+                <span class="metric-label">💨 Wind</span>
+                <span id="metricWind" class="metric-value">—</span>
+                <span class="metric-unit">km/h</span>
+              </div>
+              <div class="metric-chip">
+                <span class="metric-label">💧 Humidity</span>
+                <span id="metricHumidity" class="metric-value">—</span>
+                <span class="metric-unit">%</span>
+              </div>
+              <div class="metric-chip">
+                <span class="metric-label">NO₂</span>
+                <span id="metricNO2" class="metric-value">—</span>
+                <span class="metric-unit">µg/m³</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 24-hour live forecast -->
+        <section id="forecastCard" class="forecast-card" aria-labelledby="forecastHeading">
+          <div class="forecast-head">
+            <h3 id="forecastHeading"><span aria-hidden="true">📈</span> Next 24 hours</h3>
+            <span id="trendChip" class="trend-chip trend-unknown">—</span>
+          </div>
+          <div class="window-row">
+            <div class="window-pill window-best">
+              <span class="window-title"><span aria-hidden="true">🌿</span> Best time to be outside</span>
+              <strong id="bestWindow">—</strong>
+            </div>
+            <div class="window-pill window-worst">
+              <span class="window-title"><span aria-hidden="true">🚫</span> Most polluted window</span>
+              <strong id="worstWindow">—</strong>
+            </div>
+          </div>
+          <div class="chart-wrap" id="chartWrap">
+            <svg id="forecastChart" class="forecast-chart" role="img" aria-labelledby="forecastChartDesc" viewBox="0 0 720 180" preserveAspectRatio="none" focusable="false"></svg>
+            <p id="forecastChartDesc" class="sr-only"></p>
+            <div class="chart-legend" aria-hidden="true">
+              <span class="legend-item"><i class="sw cat-good"></i>Good</span>
+              <span class="legend-item"><i class="sw cat-moderate"></i>Moderate</span>
+              <span class="legend-item"><i class="sw cat-sensitive"></i>Sensitive</span>
+              <span class="legend-item"><i class="sw cat-unhealthy"></i>Unhealthy</span>
+              <span class="legend-item"><i class="sw cat-very-unhealthy"></i>Very unhealthy</span>
+              <span class="legend-item"><i class="sw cat-hazardous"></i>Hazardous</span>
+            </div>
+          </div>
+          <p id="forecastEmpty" class="forecast-empty hidden">Hourly forecast is not available for this location right now.</p>
+          <details class="forecast-table-wrap">
+            <summary>View forecast as a table</summary>
+            <div class="table-scroll">
+              <table class="forecast-table">
+                <caption class="sr-only">Hourly US AQI and PM2.5 forecast (local time)</caption>
+                <thead><tr><th scope="col">Time</th><th scope="col">US AQI</th><th scope="col">PM2.5 (µg/m³)</th><th scope="col">Category</th></tr></thead>
+                <tbody id="forecastTableBody"></tbody>
+              </table>
+            </div>
+          </details>
+        </section>
+
+        <!-- Loading state for plan -->
+        <div id="planLoading" class="plan-loading hidden" role="status" aria-live="polite">
+          <div class="loading-animation">
+            <div class="pulse-ring"></div>
+            <span class="loading-icon" aria-hidden="true">🌬️</span>
+          </div>
+          <p>Generating your personalised plan…</p>
+        </div>
+
+        <!-- Plan cards -->
+        <div id="planCards" class="plan-cards hidden">
+
+          <!-- Daily Routines -->
+          <details class="plan-card" open id="routinesCard">
+            <summary class="plan-card-header">
+              <div class="card-header-left">
+                <span class="card-icon" aria-hidden="true">🗓️</span>
+                <h3>Low-Emission Daily Routines</h3>
+              </div>
+              <span class="card-chevron" aria-hidden="true">▾</span>
+            </summary>
+            <div class="plan-card-body" id="routinesBody">
+              <div class="best-time-banner" id="bestTimeBanner"></div>
+              <div class="commute-banner" id="commuteBanner"></div>
+              <div class="time-section">
+                <h4 class="time-label"><span aria-hidden="true">🌅</span> Morning</h4>
+                <div id="morningActions" class="actions-list"></div>
+              </div>
+              <div class="time-section">
+                <h4 class="time-label"><span aria-hidden="true">☀️</span> Afternoon</h4>
+                <div id="afternoonActions" class="actions-list"></div>
+              </div>
+              <div class="time-section">
+                <h4 class="time-label"><span aria-hidden="true">🌆</span> Evening</h4>
+                <div id="eveningActions" class="actions-list"></div>
+              </div>
+            </div>
+          </details>
+
+          <!-- Indoor Hacks -->
+          <details class="plan-card" open id="indoorCard">
+            <summary class="plan-card-header">
+              <div class="card-header-left">
+                <span class="card-icon" aria-hidden="true">🏠</span>
+                <h3>Indoor Air Quality Hacks</h3>
+              </div>
+              <span class="card-chevron" aria-hidden="true">▾</span>
+            </summary>
+            <div class="plan-card-body" id="indoorBody">
+              <div class="subsection">
+                <h4 class="subsection-label">💨 Ventilation</h4>
+                <div id="ventilationAction" class="actions-list"></div>
+              </div>
+              <div class="subsection">
+                <h4 class="subsection-label">🔧 Fixes &amp; Hacks</h4>
+                <div id="fixesActions" class="actions-list"></div>
+              </div>
+              <div class="subsection" id="purifierSection">
+                <h4 class="subsection-label">🫧 Purifier Guidance</h4>
+                <div id="purifierAction" class="actions-list"></div>
+              </div>
+              <div class="subsection">
+                <h4 class="subsection-label">🍳 Cooking Tips</h4>
+                <div id="cookingActions" class="actions-list"></div>
+              </div>
+            </div>
+          </details>
+
+          <!-- Sustainable Alternatives -->
+          <details class="plan-card" open id="sustainCard">
+            <summary class="plan-card-header">
+              <div class="card-header-left">
+                <span class="card-icon" aria-hidden="true">🌱</span>
+                <h3>Sustainable Alternatives</h3>
+              </div>
+              <span class="card-chevron" aria-hidden="true">▾</span>
+            </summary>
+            <div class="plan-card-body" id="sustainBody">
+              <div class="subsection">
+                <h4 class="subsection-label">🚌 Transport</h4>
+                <div id="transportActions" class="actions-list"></div>
+              </div>
+              <div class="subsection">
+                <h4 class="subsection-label">🍳 Cooking</h4>
+                <div id="cookingAltActions" class="actions-list"></div>
+              </div>
+              <div class="subsection">
+                <h4 class="subsection-label">🔥 Heating</h4>
+                <div id="heatingActions" class="actions-list"></div>
+              </div>
+              <div class="subsection">
+                <h4 class="subsection-label">🏘️ Community Actions</h4>
+                <div id="communityActions" class="actions-list"></div>
+              </div>
+            </div>
+          </details>
+
+          <!-- Potential Impact -->
+          <div class="impact-summary-card" id="impactCard" aria-labelledby="impactHeading">
+            <h3 id="impactHeading"><span aria-hidden="true">📊</span> Your Potential Impact</h3>
+            <div class="impact-grid">
+              <div class="impact-item">
+                <span class="impact-metric-icon" aria-hidden="true">💨</span>
+                <div>
+                  <strong>Exposure Reduction</strong>
+                  <p id="exposureReduction"></p>
+                </div>
+              </div>
+              <div class="impact-item">
+                <span class="impact-metric-icon" aria-hidden="true">🌿</span>
+                <div>
+                  <strong>CO₂/PM Avoided</strong>
+                  <p id="co2Avoided"></p>
+                </div>
+              </div>
+            </div>
+            <div class="top-actions">
+              <strong>Top 3 Actions to Start Today:</strong>
+              <ol id="topActions" class="top-actions-list"></ol>
+            </div>
+            <p class="disclaimer-note">⚕️ Estimates are approximate and based on published research ranges, not medical advice. Individual results will vary.</p>
+          </div>
+
+        </div><!-- /planCards -->
+
+        <!-- Follow-up Chat -->
+        <section class="chat-section" id="chatSection" aria-labelledby="chatHeading">
+          <h3 id="chatHeading" class="chat-title"><span aria-hidden="true">💬</span> Ask a Follow-up Question</h3>
+          <p class="chat-desc">Ask anything about your air quality, health protection, or sustainable choices.</p>
+          <div class="chat-chips" role="group" aria-label="Suggested questions">
+            <button type="button" class="chip" data-q="Is it safe to exercise outdoors today, and when?">🏃 Exercise today?</button>
+            <button type="button" class="chip" data-q="Which mask should my family use right now?">😷 Which mask?</button>
+            <button type="button" class="chip" data-q="When should I open the windows today?">🪟 Open windows when?</button>
+            <button type="button" class="chip" data-q="How do I protect my children on the school run?">🎒 Kids &amp; school</button>
+          </div>
+          <div class="chat-messages" id="chatMessages" aria-live="polite" aria-label="Chat messages" role="log"></div>
+          <div class="chat-input-row">
+            <label for="chatInput" class="sr-only">Your question</label>
+            <input
+              type="text"
+              id="chatInput"
+              class="form-input chat-input"
+              placeholder="e.g. What mask should I buy? Is it safe to exercise today?"
+              maxlength="500"
+              aria-describedby="chatHint"
+            />
+            <button id="chatSendBtn" class="btn btn-primary" type="button" aria-label="Send question">
+              <span id="chatSendText">Send</span>
+              <span id="chatSendSpinner" class="spinner hidden" aria-hidden="true"></span>
+            </button>
+          </div>
+          <p id="chatHint" class="form-hint">Only air quality, health, and sustainability questions answered. 500 chars max.</p>
+          <div id="chatError" class="error-msg hidden" role="alert"></div>
+        </section>
+
+      </div><!-- /container -->
+    </section><!-- /resultsSection -->
+
+  </main>
+
+  <footer class="site-footer" role="contentinfo">
+    <div class="container footer-inner">
+      <p>🌬️ <strong>AirWise</strong> — Live data from <a href="https://open-meteo.com" target="_blank" rel="noopener noreferrer">Open-Meteo</a> (CAMS air quality model, refreshed hourly) + Google Gemini AI</p>
+      <p class="footer-disclaimer">Not a substitute for professional medical advice. Air quality estimates are approximate.</p>
+    </div>
+  </footer>
+
+  <script src="/aqi-utils.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
