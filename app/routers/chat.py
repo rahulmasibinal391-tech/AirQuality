@@ -11,7 +11,7 @@ from fastapi import APIRouter, Request
 
 from app.limiter import AI_RATE_LIMIT, limiter
 from app.schemas import ChatRequest, ChatResponse, ErrorResponse
-from app.services.gemini import generate_chat_response
+from app.services.assistant import generate_chat_response
 
 logger = logging.getLogger(__name__)
 

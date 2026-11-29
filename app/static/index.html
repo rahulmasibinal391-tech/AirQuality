@@ -6,16 +6,13 @@
   <meta name="description" content="AirWise — GenAI-powered urban air quality assistant. Get personalised low-emission routines, indoor air hacks, and sustainable alternatives tailored to your location and lifestyle." />
   <meta name="theme-color" content="#0f172a" />
   <title>AirWise — Breathe Smarter Through Smog Season</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
   <!-- Skip to main content (accessibility) -->
   <a href="#main-content" class="skip-link">Skip to main content</a>
 
-  <header class="site-header" role="banner">
+  <header class="site-header">
     <div class="container header-inner">
       <div class="logo">
         <span class="logo-icon" aria-hidden="true">🌬️</span>
@@ -23,14 +20,14 @@
       </div>
       <p class="tagline">Breathe smarter through smog season.</p>
       <nav aria-label="Primary navigation">
-        <button id="themeToggle" class="btn-icon" aria-label="Toggle light/dark theme" title="Toggle theme">
+        <button id="themeToggle" class="btn-icon" aria-label="Dark theme" aria-pressed="false" title="Toggle dark theme">
           <span aria-hidden="true" id="themeIcon">🌙</span>
         </button>
       </nav>
     </div>
   </header>
 
-  <main id="main-content" role="main">
+  <main id="main-content" tabindex="-1">
     <!-- ======================= STEP 1: Location ======================== -->
     <section id="locationSection" class="section-card animate-in" aria-labelledby="locationHeading">
       <div class="container">
@@ -56,7 +53,7 @@
                 aria-controls="locationResults"
                 maxlength="200"
               />
-              <button id="geolocateBtn" class="btn btn-secondary" type="button" aria-label="Use my current location">
+              <button id="geolocateBtn" class="btn btn-secondary" type="button" title="Use my current location">
                 <span aria-hidden="true">🎯</span> My Location
               </button>
             </div>
@@ -82,13 +79,14 @@
         </h2>
         <p class="section-desc">Help us tailor advice to your household — this data is never stored or logged.</p>
 
-        <form id="profileForm" novalidate>
+        <form id="profileForm" novalidate aria-describedby="requiredNote">
+          <p id="requiredNote" class="required-note">Fields marked <span class="req" aria-hidden="true">*</span> are required.</p>
           <!-- Household composition -->
           <fieldset class="form-fieldset">
             <legend class="fieldset-legend">Household composition</legend>
             <div class="form-row three-cols">
               <div class="form-group">
-                <label for="adults" class="form-label">Adults <span class="req" aria-label="required">*</span></label>
+                <label for="adults" class="form-label">Adults <span class="req" aria-hidden="true">*</span></label>
                 <input type="number" id="adults" name="adults" class="form-input" min="0" max="20" value="2" required aria-describedby="adultsError" />
                 <span id="adultsError" class="field-error hidden" role="alert"></span>
               </div>
@@ -105,7 +103,7 @@
 
           <!-- Health sensitivities -->
           <fieldset class="form-fieldset">
-            <legend class="fieldset-legend">Health sensitivities <span class="req" aria-label="required">*</span></legend>
+            <legend class="fieldset-legend">Health sensitivities <span class="req" aria-hidden="true">*</span></legend>
             <div class="checkbox-grid" role="group">
               <label class="checkbox-label">
                 <input type="checkbox" name="sensitivity" value="none" checked /> No sensitivities
@@ -125,7 +123,7 @@
 
           <!-- Commute -->
           <div class="form-group">
-            <label for="commuteMode" class="form-label">How do you usually commute? <span class="req">*</span></label>
+            <label for="commuteMode" class="form-label">How do you usually commute? <span class="req" aria-hidden="true">*</span></label>
             <select id="commuteMode" name="commute_mode" class="form-select" required aria-describedby="commuteModeError">
               <option value="car">🚗 Car / SUV</option>
               <option value="two_wheeler">🛵 Two-wheeler</option>
@@ -139,7 +137,7 @@
           <!-- Home type -->
           <div class="form-row two-cols">
             <div class="form-group">
-              <label for="homeType" class="form-label">Home type <span class="req">*</span></label>
+              <label for="homeType" class="form-label">Home type <span class="req" aria-hidden="true">*</span></label>
               <select id="homeType" name="home_type" class="form-select" required>
                 <option value="apartment" selected>🏢 Apartment / Flat</option>
                 <option value="house">🏡 House / Villa</option>
@@ -171,7 +169,7 @@
           <!-- Cooking & heating -->
           <div class="form-row two-cols">
             <div class="form-group">
-              <label for="cookingFuel" class="form-label">Primary cooking fuel <span class="req">*</span></label>
+              <label for="cookingFuel" class="form-label">Primary cooking fuel <span class="req" aria-hidden="true">*</span></label>
               <select id="cookingFuel" name="cooking_fuel" class="form-select" required>
                 <option value="lpg" selected>🔥 LPG / PNG</option>
                 <option value="induction">⚡ Induction</option>
@@ -213,7 +211,7 @@
     </section>
 
     <!-- ======================= STEP 3: Results ======================== -->
-    <section id="resultsSection" class="hidden" aria-labelledby="resultsHeading" aria-live="polite">
+    <section id="resultsSection" class="hidden" aria-labelledby="resultsHeading">
       <div class="container">
         <div class="results-header">
           <h2 id="resultsHeading" class="section-title">Your AirWise Plan</h2>
@@ -221,7 +219,7 @@
             <button id="backBtn" class="btn btn-secondary" type="button">← Change Profile</button>
             <label class="toggle-switch-label" for="communityToggle">
               <span>Community mode</span>
-              <input type="checkbox" id="communityToggle" class="toggle-switch-input" role="switch" aria-checked="false" />
+              <input type="checkbox" id="communityToggle" class="toggle-switch-input" role="switch" />
               <span class="toggle-switch-track" aria-hidden="true"></span>
             </label>
           </div>
@@ -262,9 +260,10 @@
           <span aria-hidden="true">🤖</span>
           <span id="fallbackText">Showing rule-based guidance — AI service not available.</span>
         </div>
+        <p id="generatedBy" class="generated-by hidden"></p>
 
         <!-- AQI Hero Card -->
-        <div id="aqiCard" class="aqi-card" aria-labelledby="aqiCardTitle">
+        <div id="aqiCard" class="aqi-card" role="region" aria-labelledby="aqiCardTitle">
           <div class="aqi-left">
             <h3 id="aqiCardTitle" class="aqi-location"></h3>
             <div class="aqi-category-row">
@@ -344,7 +343,7 @@
           <p id="forecastEmpty" class="forecast-empty hidden">Hourly forecast is not available for this location right now.</p>
           <details class="forecast-table-wrap">
             <summary>View forecast as a table</summary>
-            <div class="table-scroll">
+            <div class="table-scroll" tabindex="0" role="region" aria-label="Hourly forecast table">
               <table class="forecast-table">
                 <caption class="sr-only">Hourly US AQI and PM2.5 forecast (local time)</caption>
                 <thead><tr><th scope="col">Time</th><th scope="col">US AQI</th><th scope="col">PM2.5 (µg/m³)</th><th scope="col">Category</th></tr></thead>
@@ -514,14 +513,12 @@
 
   </main>
 
-  <footer class="site-footer" role="contentinfo">
+  <footer class="site-footer">
     <div class="container footer-inner">
       <p>🌬️ <strong>AirWise</strong> — Live data from <a href="https://open-meteo.com" target="_blank" rel="noopener noreferrer">Open-Meteo</a> (CAMS air quality model, refreshed hourly) + Google Gemini AI</p>
       <p class="footer-disclaimer">Not a substitute for professional medical advice. Air quality estimates are approximate.</p>
     </div>
   </footer>
-
-  <script src="/aqi-utils.js"></script>
-  <script src="/app.js"></script>
+  <script type="module" src="/js/main.js"></script>
 </body>
 </html>

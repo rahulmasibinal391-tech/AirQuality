@@ -1,4 +1,4 @@
-.PHONY: install run test test-js test-all lint lint-fix clean docker-build docker-run
+.PHONY: install run test test-fast test-coverage test-js test-all lint lint-js typecheck check lint-fix format clean docker-build docker-run
 
 # ---- Setup ----
 install:
@@ -13,7 +13,7 @@ test:
 	pytest tests/ -v
 
 test-js:
-	node --test tests/js/aqi-utils.test.js
+	node --test "tests/js/*.test.js"
 
 test-all: test test-js
 
@@ -27,6 +27,16 @@ test-coverage:
 # ---- Linting ----
 lint:
 	ruff check app/ tests/
+	ruff format --check app/ tests/
+
+lint-js:
+	npx eslint app/static/js tests/js
+
+typecheck:
+	mypy
+
+# Everything CI runs
+check: lint typecheck test test-js
 
 lint-fix:
 	ruff check --fix app/ tests/

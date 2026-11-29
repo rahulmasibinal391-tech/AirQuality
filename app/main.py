@@ -7,22 +7,28 @@ from __future__ import annotations
 
 import logging
 import os
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 import httpx
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
-from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
-from slowapi.middleware import SlowAPIMiddleware
 
 from app.config import get_settings
 from app.constants import HTTP_CONNECT_TIMEOUT, HTTP_MAX_RETRIES, HTTP_TIMEOUT
 from app.limiter import limiter
 from app.routers import air, chat, plan
-from app.security import SecurityHeadersMiddleware, global_exception_handler
+from app.security import (
+    RequestSizeLimitMiddleware,
+    SecurityHeadersMiddleware,
+    global_exception_handler,
+    rate_limit_handler,
+)
+from app.services.llm_providers import configured_providers
 
 # ---------------------------------------------------------------------------
 # Logging
@@ -34,6 +40,8 @@ logging.basicConfig(
 )
 logger = logging.getLogger("airwise")
 
+STATIC_DIR = Path(__file__).resolve().parent / "static"
+
 
 # ---------------------------------------------------------------------------
 # App lifecycle
@@ -41,7 +49,7 @@ logger = logging.getLogger("airwise")
 
 
 @asynccontextmanager
-async def lifespan(app: FastAPI):
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Create and close shared httpx client."""
     settings = get_settings()
     transport = httpx.AsyncHTTPTransport(retries=HTTP_MAX_RETRIES)
@@ -52,13 +60,8 @@ async def lifespan(app: FastAPI):
         headers={"User-Agent": "AirWise/1.0 (urban air quality assistant)"},
     )
     app.state.http_client = client
-    logger.info(
-        "AirWise started (groq_model=%s groq_key_set=%s gemini_model=%s gemini_key_set=%s)",
-        settings.groq_model,
-        bool(settings.groq_api_key),
-        settings.gemini_model,
-        bool(settings.gemini_api_key),
-    )
+    providers = [p.name for p in configured_providers(settings)] or ["rules-only"]
+    logger.info("AirWise started (AI providers: %s)", ", ".join(providers))
     yield
     await client.aclose()
     logger.info("AirWise stopped")
@@ -87,13 +90,12 @@ def create_app() -> FastAPI:
 
     # ---- Middleware (outer-first) ----
     app.add_middleware(SecurityHeadersMiddleware)
-    app.add_middleware(SlowAPIMiddleware)
+    app.add_middleware(RequestSizeLimitMiddleware)
     app.add_middleware(GZipMiddleware, minimum_size=500)
 
     # CORS
+    # Empty list → same-origin only
     allowed_origins = [o.strip() for o in settings.allowed_origins.split(",") if o.strip()]
-    if not allowed_origins:
-        allowed_origins = []  # Same-origin only
     app.add_middleware(
         CORSMiddleware,
         allow_origins=allowed_origins,
@@ -103,17 +105,16 @@ def create_app() -> FastAPI:
     )
 
     # ---- Exception handlers ----
-    app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+    app.add_exception_handler(RateLimitExceeded, rate_limit_handler)
     app.add_exception_handler(Exception, global_exception_handler)
 
-    # ---- Routers (AI endpoints get tighter rate limits applied in route decorators) ----
+    # ---- Routers (each route declares its own rate limit; see app/limiter.py) ----
     app.include_router(air.router)
     app.include_router(plan.router)
     app.include_router(chat.router)
 
     # ---- Static files (SPA) ----
-    static_dir = os.path.join(os.path.dirname(__file__), "static")
-    app.mount("/", StaticFiles(directory=static_dir, html=True), name="static")
+    app.mount("/", StaticFiles(directory=STATIC_DIR, html=True), name="static")
 
     return app
 

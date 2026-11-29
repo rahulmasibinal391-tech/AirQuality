@@ -10,24 +10,11 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import httpx
 import pytest
 from app.main import create_app
-from app.services.cache import air_cache, geocode_cache, plan_cache
 from fastapi.testclient import TestClient
 
 # ---------------------------------------------------------------------------
 # Fixtures
 # ---------------------------------------------------------------------------
-
-
-@pytest.fixture(autouse=True)
-def clear_caches():
-    """Clear all caches before each test."""
-    air_cache.clear()
-    geocode_cache.clear()
-    plan_cache.clear()
-    yield
-    air_cache.clear()
-    geocode_cache.clear()
-    plan_cache.clear()
 
 
 @pytest.fixture
@@ -301,73 +288,33 @@ class TestPlanHappyPath:
 
 
 # ---------------------------------------------------------------------------
-# Plan endpoint — Gemini failure → fallback
+# Plan endpoint — every AI provider fails → rule-based fallback
 # ---------------------------------------------------------------------------
 
 
-class TestPlanGeminiFailure:
-    def _post_plan_with_key(self, client, app, mock_gemini_error=True):
-        mock_client = mock_http_client()
-        app.state.http_client = mock_client
+class _BrokenProvider:
+    name = "broken"
+    label = "Broken provider"
 
-        # Patch settings to have a key
-        with patch("app.services.gemini.get_settings") as mock_settings:
-            settings = MagicMock()
-            settings.gemini_api_key = "fake-key"
-            settings.gemini_model = "gemini-2.5-flash"
-            mock_settings.return_value = settings
+    async def complete(self, request):
+        raise RuntimeError("provider down")
 
-            if mock_gemini_error:
-                # Patch genai to raise
-                with patch("app.services.gemini.generate_plan") as mock_gen:
-                    # Import and use the real fallback
-                    from app.schemas import (
-                        AirSnapshot,
-                        BudgetLevel,
-                        CommuteMode,
-                        CookingFuel,
-                        HealthSensitivity,
-                        HeatingMethod,
-                        HomeType,
-                        LifestyleProfile,
-                        PlanMode,
-                    )
-                    from app.services.fallback_planner import build_fallback_plan
 
-                    async def fallback_wrapper(*args, **kwargs):
-                        snap = AirSnapshot(lat=28.6, lon=77.2, aqi=75)
-                        profile = LifestyleProfile(
-                            adults=2,
-                            children=1,
-                            elderly=0,
-                            health_sensitivities=[HealthSensitivity.none],
-                            commute_mode=CommuteMode.car,
-                            home_type=HomeType.apartment,
-                            has_air_purifier=False,
-                            cooking_fuel=CookingFuel.lpg,
-                            heating_method=HeatingMethod.none,
-                            budget_level=BudgetLevel.medium,
-                        )
-                        plan = build_fallback_plan(snap, profile, PlanMode.family)
-                        plan.fallback_reason = "Gemini failed (test)"
-                        return plan
-
-                    mock_gen.side_effect = fallback_wrapper
-                    resp = client.post(
-                        "/api/plan",
-                        json={
-                            "location": VALID_LOCATION,
-                            "profile": VALID_PROFILE,
-                            "mode": "family",
-                        },
-                    )
-            return resp
-
-    def test_gemini_failure_returns_fallback(self, client, app):
-        resp = self._post_plan_with_key(client, app, mock_gemini_error=True)
+class TestPlanAIFailure:
+    def test_provider_failure_returns_fallback(self, client, app):
+        app.state.http_client = mock_http_client()
+        with patch("app.services.assistant.configured_providers", return_value=[_BrokenProvider()]):
+            resp = client.post(
+                "/api/plan",
+                json={"location": VALID_LOCATION, "profile": VALID_PROFILE, "mode": "family"},
+            )
         assert resp.status_code == 200
         data = resp.json()
         assert data["is_fallback"] is True
+        assert data["generated_by"] == "rules"
+        assert "temporarily unavailable" in data["fallback_reason"]
+        # Internal error details are never leaked to the client
+        assert "provider down" not in resp.text
 
 
 # ---------------------------------------------------------------------------

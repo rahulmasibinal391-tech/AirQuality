@@ -1,4 +1,4 @@
-FROM python:3.11-slim
+FROM python:3.12-slim
 
 # Set environment variables
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -8,8 +8,11 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /app
 
 # Install dependencies
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+# Runtime dependencies only (dev/test tools are listed in pyproject's dev group)
+RUN pip install --no-cache-dir \
+        "fastapi>=0.115.0" "uvicorn[standard]>=0.30.0" "httpx>=0.27.0" \
+        "pydantic>=2.7.0" "pydantic-settings>=2.3.0" "google-genai>=1.0.0" \
+        "groq>=0.11.0" "slowapi>=0.1.9"
 
 # Copy application code
 COPY app/ ./app/

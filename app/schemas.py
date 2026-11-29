@@ -108,8 +108,7 @@ class LifestyleProfile(BaseModel):
     @classmethod
     def deduplicate_sensitivities(cls, v: list[HealthSensitivity]) -> list[HealthSensitivity]:
         """Remove duplicates while preserving order."""
-        seen: set = set()
-        return [x for x in v if not (x in seen or seen.add(x))]  # type: ignore[func-returns-value]
+        return list(dict.fromkeys(v))
 
 
 # ---------------------------------------------------------------------------
@@ -254,6 +253,7 @@ class AirPlan(BaseModel):
     is_community_mode: bool = False
     is_fallback: bool = False
     fallback_reason: str | None = None
+    generated_by: str = "rules"  # e.g. "Google Gemini (gemini-2.5-flash)" or "rules"
 
 
 # ---------------------------------------------------------------------------
@@ -265,6 +265,16 @@ class ChatResponse(BaseModel):
     answer: str = Field(..., max_length=2000)
     is_off_topic: bool = False
     is_fallback: bool = False
+    generated_by: str = "rules"
+
+
+class HealthResponse(BaseModel):
+    """Service health. Exposes provider names only — never keys."""
+
+    status: str
+    service: str
+    ai_enabled: bool
+    ai_providers: list[str] = Field(default_factory=list)
 
 
 # ---------------------------------------------------------------------------

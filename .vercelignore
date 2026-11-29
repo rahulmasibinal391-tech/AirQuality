@@ -1,0 +1,13 @@
+# Only the FastAPI app is deployed; keep dev tooling out of the function bundle.
+tests/
+htmlcov/
+node_modules/
+package.json
+package-lock.json
+eslint.config.js
+.github/
+.pre-commit-config.yaml
+Makefile
+Dockerfile
+.dockerignore
+.env

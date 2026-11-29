@@ -79,20 +79,19 @@ CACHE_TTL_PLAN: Final[int] = 600  # 10 minutes
 COORD_ROUND_DECIMALS: Final[int] = 2  # ~1 km granularity
 
 # ---------------------------------------------------------------------------
-# Gemini limits (kept for reference)
+# Generative AI (Gemini primary, Groq secondary)
 # ---------------------------------------------------------------------------
 
-GEMINI_MAX_OUTPUT_TOKENS: Final[int] = 4096
-GEMINI_TEMPERATURE: Final[float] = 0.3
 GEMINI_DEFAULT_MODEL: Final[str] = "gemini-2.5-flash"
-
-# ---------------------------------------------------------------------------
-# Groq limits
-# ---------------------------------------------------------------------------
-
-GROQ_MAX_OUTPUT_TOKENS: Final[int] = 4096
-GROQ_TEMPERATURE: Final[float] = 0.3
 GROQ_DEFAULT_MODEL: Final[str] = "llama-3.3-70b-versatile"
+DEFAULT_AI_PROVIDER_ORDER: Final[str] = "gemini,groq"
+
+PLAN_TEMPERATURE: Final[float] = 0.3
+PLAN_MAX_OUTPUT_TOKENS: Final[int] = 4096
+CHAT_TEMPERATURE: Final[float] = 0.5
+CHAT_MAX_OUTPUT_TOKENS: Final[int] = 1024
+LLM_TIMEOUT_SECONDS: Final[float] = 25.0
+MAX_ANSWER_CHARS: Final[int] = 2000
 
 # ---------------------------------------------------------------------------
 # Rate limiting
@@ -100,6 +99,8 @@ GROQ_DEFAULT_MODEL: Final[str] = "llama-3.3-70b-versatile"
 
 RATE_LIMIT_GENERAL: Final[str] = "30/minute"
 RATE_LIMIT_AI: Final[str] = "10/minute"
+RATE_LIMIT_RETRY_AFTER_SECONDS: Final[int] = 60
+MAX_REQUEST_BODY_BYTES: Final[int] = 64 * 1024  # 64 KB — chat payloads are a few KB
 
 # ---------------------------------------------------------------------------
 # Input size limits
@@ -119,6 +120,7 @@ GEOCODING_API_URL: Final[str] = "https://geocoding-api.open-meteo.com/v1/search"
 AIR_QUALITY_API_URL: Final[str] = "https://air-quality-api.open-meteo.com/v1/air-quality"
 FORECAST_API_URL: Final[str] = "https://api.open-meteo.com/v1/forecast"
 REVERSE_GEOCODE_API_URL: Final[str] = "https://api.bigdatacloud.net/data/reverse-geocode-client"
+GEOCODE_MAX_RESULTS: Final[int] = 5
 
 # ---------------------------------------------------------------------------
 # Real-time forecast analysis
@@ -133,9 +135,7 @@ TREND_THRESHOLD_AQI: Final[float] = 10.0  # Change in AQI considered meaningful
 CLIENT_REFRESH_SECONDS: Final[int] = 300  # Suggested auto-refresh interval for the UI
 
 # ---------------------------------------------------------------------------
-# Gemini / Groq call guard
+# Chat
 # ---------------------------------------------------------------------------
 
-GEMINI_TIMEOUT_SECONDS: Final[float] = 25.0
-GROQ_TIMEOUT_SECONDS: Final[float] = 30.0
 MAX_CHAT_HISTORY: Final[int] = 6

@@ -5,13 +5,8 @@ Covers all AQI bands × profile combinations.
 
 from __future__ import annotations
 
-from app.constants import (
-    AQI_GOOD,
-    AQI_MODERATE,
-    AQI_SENSITIVE,
-    AQI_UNHEALTHY,
-    AQI_VERY_UNHEALTHY,
-)
+from dataclasses import dataclass
+
 from app.schemas import (
     AirPlan,
     AirSnapshot,
@@ -30,6 +25,7 @@ from app.schemas import (
     Suggestion,
     SustainableAlternatives,
 )
+from app.services.aqi import aqi_category_key
 
 
 def _s(
@@ -51,19 +47,8 @@ def _s(
 
 
 def _aqi_band(aqi: float | None) -> str:
-    if aqi is None:
-        return "moderate"
-    if aqi <= AQI_GOOD:
-        return "good"
-    if aqi <= AQI_MODERATE:
-        return "moderate"
-    if aqi <= AQI_SENSITIVE:
-        return "sensitive"
-    if aqi <= AQI_UNHEALTHY:
-        return "unhealthy"
-    if aqi <= AQI_VERY_UNHEALTHY:
-        return "very_unhealthy"
-    return "hazardous"
+    """AQI category key; missing data is treated as 'moderate' (cautious default)."""
+    return "moderate" if aqi is None else aqi_category_key(aqi)
 
 
 def _morning_suggestions(band: str, profile: LifestyleProfile) -> list[Suggestion]:
@@ -115,12 +100,34 @@ def _morning_suggestions(band: str, profile: LifestyleProfile) -> list[Suggestio
     return base
 
 
-def _afternoon_suggestions(band: str, profile: LifestyleProfile) -> list[Suggestion]:
+@dataclass(frozen=True)
+class _LiveTimes:
+    """Best/worst windows from the live forecast, with generic fallbacks."""
+
+    best: str | None = None
+    worst: str | None = None
+
+    @classmethod
+    def from_snapshot(cls, snapshot: AirSnapshot) -> _LiveTimes:
+        return cls(
+            best=snapshot.best_window.label if snapshot.best_window else None,
+            worst=snapshot.worst_window.label if snapshot.worst_window else None,
+        )
+
+
+def _afternoon_suggestions(
+    band: str, profile: LifestyleProfile, times: _LiveTimes = _LiveTimes()
+) -> list[Suggestion]:
     base: list[Suggestion] = []
     if band in ("good", "moderate"):
+        exercise = (
+            f"Plan outdoor exercise for {times.best} — the cleanest window in today's live forecast."
+            if times.best
+            else "Early afternoon (1–3 PM) is usually the best window for outdoor exercise — UV and wind help disperse pollutants."
+        )
         base.append(
             _s(
-                "Early afternoon (1–3 PM) is usually the best window for outdoor exercise — UV and wind help disperse pollutants.",
+                exercise,
                 "Solar heating creates convection that lifts ground-level pollutants away.",
                 "Afternoon PM2.5 is typically 20–40% lower than morning peaks in urban areas.",
                 EffortLevel.low,
@@ -177,9 +184,8 @@ def _evening_suggestions(band: str, profile: LifestyleProfile) -> list[Suggestio
                 ConfidenceLevel.medium,
             )
         )
-    if (
-        profile.elderly > 0
-        or profile.health_sensitivities
+    if profile.elderly > 0 or (
+        profile.health_sensitivities
         and "none" not in [s.value for s in profile.health_sensitivities]
     ):
         base.append(
@@ -234,18 +240,25 @@ def _school_commute(band: str, profile: LifestyleProfile) -> str:
     return "Normal commute is acceptable. Walk or cycle if the distance is under 3 km — active travel avoids vehicle exhaust inside cars/buses."
 
 
-def _ventilation_tip(band: str) -> Suggestion:
+def _ventilation_tip(band: str, times: _LiveTimes = _LiveTimes()) -> Suggestion:
     if band in ("good", "moderate"):
+        action = (
+            f"Ventilate 2–3 times daily, ideally around {times.best} when outdoor air is cleanest"
+            + (f"; keep windows shut during {times.worst}." if times.worst else ".")
+            if times.best
+            else "Ventilate 2–3 times daily: early morning (6–8 AM), midday, and early evening before 5 PM."
+        )
         return _s(
-            "Ventilate 2–3 times daily: early morning (6–8 AM), midday, and early evening before 5 PM.",
+            action,
             "Strategic ventilation brings in fresh air while avoiding peak pollution windows.",
             "Proper cross-ventilation can reduce indoor VOCs by 50–70%.",
             EffortLevel.low,
             CostLevel.free,
             ConfidenceLevel.high,
         )
+    when = f"during {times.best}" if times.best else "at midday"
     return _s(
-        "Minimise ventilation: open windows only briefly (5 min) at midday when outdoor AQI is lowest. Seal door gaps with draught excluders.",
+        f"Minimise ventilation: open windows only briefly (5 min) {when} when outdoor AQI is lowest. Seal door gaps with draught excluders.",
         "Tight building envelope reduces infiltration of outdoor PM2.5 by up to 80%.",
         "Sealed windows and door gaps can reduce indoor PM2.5 by 50–80% depending on building type.",
         EffortLevel.low,
@@ -364,10 +377,7 @@ def _transport_alternatives(profile: LifestyleProfile) -> list[Suggestion]:
                 ConfidenceLevel.high,
             )
         )
-    if (
-        profile.commute_mode != CommuteMode.walk_cycle
-        and profile.commute_mode != CommuteMode.work_from_home
-    ):
+    if profile.commute_mode not in {CommuteMode.walk_cycle, CommuteMode.work_from_home}:
         alts.append(
             _s(
                 "For trips under 3 km, choose walking or cycling when AQI is below 100.",
@@ -505,21 +515,22 @@ def build_fallback_plan(
     mode: PlanMode,
 ) -> AirPlan:
     """
-    Build a deterministic rule-based plan based on AQI band and profile.
-    This is returned when Gemini is unavailable or the API key is not set.
+    Build a deterministic plan from the live AQI band, forecast windows and profile.
+    Returned when no AI provider is configured or every provider fails.
     """
     band = _aqi_band(snapshot.aqi)
+    times = _LiveTimes.from_snapshot(snapshot)
 
     daily = DailyRoutines(
         morning=_morning_suggestions(band, profile),
-        afternoon=_afternoon_suggestions(band, profile),
+        afternoon=_afternoon_suggestions(band, profile, times),
         evening=_evening_suggestions(band, profile),
         best_outdoor_time=_best_outdoor_time(band, profile, snapshot),
         school_commute_advice=_school_commute(band, profile),
     )
 
     indoor = IndoorHacks(
-        ventilation_timing=_ventilation_tip(band),
+        ventilation_timing=_ventilation_tip(band, times),
         fixes=_indoor_fixes(band, profile),
         cooking_tips=_cooking_tips(profile),
         purifier_guidance=_purifier_guidance(profile),
@@ -543,7 +554,8 @@ def build_fallback_plan(
     if profile.heating_method == HeatingMethod.wood_coal:
         top_3.append("Switch from wood/coal to electric heating")
     else:
-        top_3.append("Keep windows closed during peak pollution hours (7–9 AM, 6–9 PM)")
+        peak = times.worst or "7–9 AM and 6–9 PM"
+        top_3.append(f"Keep windows closed during the most polluted hours ({peak})")
     if profile.commute_mode in (CommuteMode.car, CommuteMode.two_wheeler):
         top_3.append("Carpool or switch to public transport for your commute")
     else:
@@ -569,12 +581,12 @@ def build_fallback_plan(
         potential_impact=impact,
         is_community_mode=(mode == PlanMode.community),
         is_fallback=True,
-        fallback_reason="Gemini API is unavailable or not configured. Showing rule-based guidance.",
+        fallback_reason="No AI provider is configured. Showing rule-based guidance built from live air data.",
     )
 
 
 # ---------------------------------------------------------------------------
-# Rule-based chat answers (used when Gemini is not configured / unavailable)
+# Rule-based chat answers (used when no AI provider is available)
 # ---------------------------------------------------------------------------
 
 _KEYWORDS: dict[str, tuple[str, ...]] = {

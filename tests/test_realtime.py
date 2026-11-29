@@ -6,27 +6,23 @@ rate limiting and the rule-based chat answers.
 
 from __future__ import annotations
 
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock
 
 import httpx
 import pytest
 from app.main import create_app
 from app.schemas import (
+    AirSnapshot,
     ChatTurn,
     HealthSensitivity,
     LifestyleProfile,
     LocationInfo,
     PlanMode,
 )
-from app.services import gemini
-from app.services.air_data import (
-    build_hourly_forecast,
-    compute_trend,
-    fetch_air_snapshot,
-    find_windows,
-)
-from app.services.cache import air_cache, geocode_cache, plan_cache
+from app.services.air_data import fetch_air_snapshot
+from app.services.cache import air_cache
 from app.services.fallback_planner import build_fallback_answer, build_fallback_plan
+from app.services.forecast import build_hourly_forecast, compute_trend, find_windows
 from app.services.geocode import reverse_geocode
 from app.services.prompts import build_chat_prompt, build_plan_prompt
 from fastapi.testclient import TestClient
@@ -125,15 +121,6 @@ PROFILE = LifestyleProfile(
     budget_level="medium",
 )
 LOCATION = LocationInfo(name="Hubli", country="India", lat=15.36, lon=75.12)
-
-
-@pytest.fixture(autouse=True)
-def _clear():
-    for c in (air_cache, geocode_cache, plan_cache):
-        c.clear()
-    yield
-    for c in (air_cache, geocode_cache, plan_cache):
-        c.clear()
 
 
 # ---------------------------------------------------------------------------
@@ -307,53 +294,6 @@ class TestLiveContext:
 
 
 # ---------------------------------------------------------------------------
-# Gemini JSON path (mocked)
-# ---------------------------------------------------------------------------
-
-
-class TestGeminiPath:
-    async def test_valid_model_json_is_used(self):
-        snap = await fetch_air_snapshot(_client(), 15.36, 75.12)
-        model_plan = build_fallback_plan(snap, PROFILE, PlanMode.family).model_dump(
-            mode="json", exclude={"is_fallback", "fallback_reason", "is_community_mode"}
-        )
-        import json
-
-        settings = MagicMock(gemini_api_key="k", gemini_model="m")
-        with (
-            patch.object(gemini, "get_settings", return_value=settings),
-            patch.object(gemini, "_call_gemini", AsyncMock(return_value=json.dumps(model_plan))),
-        ):
-            plan = await gemini.generate_plan(LOCATION, snap, PROFILE, PlanMode.family)
-        assert plan.is_fallback is False and plan.fallback_reason is None
-
-    async def test_timeout_falls_back(self):
-
-        snap = await fetch_air_snapshot(_client(), 15.36, 75.12)
-        settings = MagicMock(gemini_api_key="k", gemini_model="m")
-        with (
-            patch.object(gemini, "get_settings", return_value=settings),
-            patch.object(gemini, "_call_gemini", AsyncMock(side_effect=TimeoutError())),
-        ):
-            plan = await gemini.generate_plan(LOCATION, snap, PROFILE, PlanMode.family)
-        assert plan.is_fallback is True and "TimeoutError" in plan.fallback_reason
-
-    async def test_chat_json_answer(self):
-        snap = await fetch_air_snapshot(_client(), 15.36, 75.12)
-        settings = MagicMock(gemini_api_key="k", gemini_model="m")
-        with (
-            patch.object(gemini, "get_settings", return_value=settings),
-            patch.object(
-                gemini,
-                "_call_gemini",
-                AsyncMock(return_value='{"answer": "<b>Wear</b> N95", "is_off_topic": false}'),
-            ),
-        ):
-            r = await gemini.generate_chat_response("mask?", LOCATION, snap, PROFILE, None, [])
-        assert r.answer == "Wear N95" and r.is_fallback is False
-
-
-# ---------------------------------------------------------------------------
 # HTTP layer
 # ---------------------------------------------------------------------------
 
@@ -403,7 +343,8 @@ class TestEndpoints:
         assert "server" not in {k.lower() for k in r.headers}
 
     def test_utils_script_served(self, client):
-        assert client.get("/aqi-utils.js").status_code == 200
+        for path in ("/js/main.js", "/js/aqi-utils.js", "/styles.css"):
+            assert client.get(path).status_code == 200, path
 
     def test_health_reports_ai_flag(self, client):
         assert "ai_enabled" in client.get("/api/health").json()
@@ -449,3 +390,30 @@ class TestEndpoints:
         codes = [client.post("/api/plan", json=body).status_code for _ in range(12)]
         assert 429 in codes
         app.state.limiter.reset()
+
+
+# ---------------------------------------------------------------------------
+# Rule-based plan follows the live forecast
+# ---------------------------------------------------------------------------
+
+
+class TestFallbackUsesLiveWindows:
+    async def test_ventilation_and_top_actions_use_forecast(self):
+        snap = await fetch_air_snapshot(_client(), 15.36, 75.12)
+        snap.aqi = 80  # moderate → ventilation advice
+        plan = build_fallback_plan(snap, PROFILE, PlanMode.family)
+        assert "1 PM–3 PM" in plan.indoor_hacks.ventilation_timing.action
+        assert "6 PM–8 PM" in plan.indoor_hacks.ventilation_timing.action
+        assert any("6 PM–8 PM" in a for a in plan.potential_impact.top_actions)
+        assert "1 PM–3 PM" in plan.daily_routines.afternoon[0].action
+
+    def test_generic_times_without_forecast(self):
+        snap = AirSnapshot(lat=0, lon=0, aqi=40)
+        plan = build_fallback_plan(snap, PROFILE, PlanMode.family)
+        assert "6–8 AM" in plan.indoor_hacks.ventilation_timing.action
+        assert any("7–9 AM" in a for a in plan.potential_impact.top_actions)
+
+    def test_poor_air_ventilation_uses_best_window(self):
+        snap = AirSnapshot(lat=0, lon=0, aqi=180)
+        plan = build_fallback_plan(snap, PROFILE, PlanMode.family)
+        assert "at midday" in plan.indoor_hacks.ventilation_timing.action

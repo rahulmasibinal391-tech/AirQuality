@@ -7,7 +7,6 @@ instruction explicitly marks as untrusted.
 from __future__ import annotations
 
 import json
-from typing import Any
 
 from app.constants import MAX_CHAT_HISTORY
 from app.schemas import AirSnapshot, ChatTurn, LifestyleProfile, LocationInfo, PlanMode
@@ -206,7 +205,7 @@ def _history_block(history: list[ChatTurn]) -> str:
     return f'\nEarlier conversation (untrusted):\n<user_data type="history">{body}</user_data>\n'
 
 
-def _fmt(value: Any) -> str:
+def _fmt(value: float | str | None) -> str:
     """Format numeric values, returning 'N/A' for None."""
     if value is None:
         return "N/A"

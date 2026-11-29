@@ -1,0 +1,15 @@
+{
+  "name": "airwise-frontend",
+  "private": true,
+  "type": "module",
+  "description": "Front-end tooling for AirWise (tests and lint only; the app ships as plain ES modules).",
+  "scripts": {
+    "test": "node --test \"tests/js/*.test.js\"",
+    "lint": "eslint app/static/js tests/js"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.0.0",
+    "eslint": "^9.0.0",
+    "globals": "^15.0.0"
+  }
+}

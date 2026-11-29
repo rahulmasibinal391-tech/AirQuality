@@ -44,7 +44,7 @@
   --transition: 200ms ease;
   --transition-slow: 350ms ease;
 
-  --font-body: 'Inter', 'DM Sans', system-ui, sans-serif;
+  --font-body: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; /* no third-party font requests */
   --font-size-base: clamp(0.9rem, 2vw, 1rem);
 
   --max-width: 900px;
@@ -85,10 +85,13 @@
   --clr-border: rgba(0, 0, 0, 0.08);
   --clr-text: #0f172a;
   --clr-text-muted: #475569;
-  --clr-text-dim: #94a3b8;
-  --clr-primary: #0ea5e9;
-  --clr-primary-dark: #0284c7;
-  --clr-primary-glow: rgba(14, 165, 233, 0.12);
+  --clr-text-dim: #566478;      /* ≥ 4.5:1 on all light surfaces (WCAG AA) */
+  --clr-primary: #0369a1;
+  --clr-primary-dark: #075985;
+  --clr-primary-glow: rgba(3, 105, 161, 0.12);
+  --clr-success: #047857;
+  --clr-warning: #92400e;
+  --clr-danger: #b91c1c;
   --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.08);
   --shadow-md: 0 4px 24px rgba(0, 0, 0, 0.1);
   --shadow-lg: 0 8px 48px rgba(0, 0, 0, 0.15);
@@ -102,10 +105,13 @@
   --clr-border: rgba(255, 255, 255, 0.08);
   --clr-text: #e2e8f0;
   --clr-text-muted: #94a3b8;
-  --clr-text-dim: #64748b;
+  --clr-text-dim: #8b9ab0;      /* ≥ 4.5:1 on dark surfaces (WCAG AA) */
   --clr-primary: #38bdf8;
   --clr-primary-dark: #0ea5e9;
   --clr-primary-glow: rgba(56, 189, 248, 0.15);
+  --clr-success: #34d399;
+  --clr-warning: #fbbf24;
+  --clr-danger: #fca5a5;
   --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.3);
   --shadow-md: 0 4px 24px rgba(0, 0, 0, 0.4);
   --shadow-lg: 0 8px 48px rgba(0, 0, 0, 0.5);
@@ -1067,3 +1073,20 @@ details[open] .card-chevron { transform: rotate(180deg); }
 @media (prefers-reduced-motion: reduce) {
   .live-dot { animation: none; }
 }
+
+/* =========================================================
+   AI source label, required-fields note, invalid fields
+   ========================================================= */
+
+.generated-by {
+  margin: 0 0 var(--space-md);
+  font-size: 0.85rem;
+  color: var(--clr-text-muted);
+}
+.required-note { font-size: 0.85rem; color: var(--clr-text-muted); margin-bottom: var(--space-md); }
+.form-input[aria-invalid="true"], .form-select[aria-invalid="true"] {
+  border-color: var(--clr-danger);
+  box-shadow: 0 0 0 2px rgba(248, 113, 113, 0.25);
+}
+input[type="checkbox"][aria-invalid="true"] { outline: 2px solid var(--clr-danger); outline-offset: 2px; }
+#main-content:focus, #resultsHeading:focus, #profileHeading:focus { outline: none; }

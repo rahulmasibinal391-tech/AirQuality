@@ -13,8 +13,8 @@ from app.constants import CACHE_TTL_PLAN
 from app.limiter import AI_RATE_LIMIT, limiter
 from app.schemas import AirPlan, ErrorResponse, PlanRequest
 from app.services.air_data import fetch_air_snapshot
+from app.services.assistant import generate_plan
 from app.services.cache import make_plan_cache_key, plan_cache
-from app.services.gemini import generate_plan
 
 logger = logging.getLogger(__name__)
 

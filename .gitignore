@@ -23,6 +23,8 @@ ENV/
 
 # Testing & coverage
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
 .coverage
 htmlcov/
 .tox/
@@ -37,12 +39,10 @@ htmlcov/
 # macOS
 .DS_Store
 
-# Docker
-.dockerignore
-
 # Logs
 *.log
 logs/
 
 # Node (for frontend tests)
 node_modules/
+package-lock.json

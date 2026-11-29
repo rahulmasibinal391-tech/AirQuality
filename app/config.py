@@ -10,7 +10,13 @@ from functools import lru_cache
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from app.constants import GEMINI_DEFAULT_MODEL, GROQ_DEFAULT_MODEL, RATE_LIMIT_AI, RATE_LIMIT_GENERAL
+from app.constants import (
+    DEFAULT_AI_PROVIDER_ORDER,
+    GEMINI_DEFAULT_MODEL,
+    GROQ_DEFAULT_MODEL,
+    RATE_LIMIT_AI,
+    RATE_LIMIT_GENERAL,
+)
 
 
 class Settings(BaseSettings):
@@ -27,9 +33,20 @@ class Settings(BaseSettings):
     gemini_api_key: str = Field(default="", description="Google Gemini API key")
     gemini_model: str = Field(default=GEMINI_DEFAULT_MODEL, description="Gemini model name")
 
-    # Groq
+    # Groq (optional secondary provider)
     groq_api_key: str = Field(default="", description="Groq API key")
     groq_model: str = Field(default=GROQ_DEFAULT_MODEL, description="Groq model name")
+
+    # Failover order for the AI providers that have keys, e.g. "gemini,groq"
+    ai_provider_order: str = Field(
+        default=DEFAULT_AI_PROVIDER_ORDER,
+        description="Comma-separated provider priority (gemini, groq)",
+    )
+
+    @property
+    def ai_enabled(self) -> bool:
+        """True when at least one AI provider has an API key."""
+        return bool(self.gemini_api_key or self.groq_api_key)
 
     # Server
     host: str = Field(default="0.0.0.0", description="Bind host")

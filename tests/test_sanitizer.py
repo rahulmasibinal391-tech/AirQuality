@@ -3,8 +3,9 @@ Unit tests: HTML sanitisation helpers.
 """
 
 from app.security import sanitise_string, strip_html
-from app.services.gemini import _extract_json, _sanitise_dict
-from app.services.gemini import _strip_html as gemini_strip_html
+from app.services.model_output import extract_json_object as _extract_json
+from app.services.model_output import sanitise_tree as _sanitise_dict
+from app.services.model_output import strip_html as model_strip_html
 
 
 class TestStripHtml:
@@ -53,12 +54,12 @@ class TestSanitiseString:
 
 class TestGeminiStripHtml:
     def test_strips_html(self):
-        result = gemini_strip_html("<p>Hello</p>")
+        result = model_strip_html("<p>Hello</p>")
         assert "<p>" not in result
         assert "Hello" in result
 
     def test_strips_bold(self):
-        result = gemini_strip_html("<strong>bold text</strong>")
+        result = model_strip_html("<strong>bold text</strong>")
         assert "bold text" in result
         assert "<strong>" not in result
 

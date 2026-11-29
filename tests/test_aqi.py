@@ -3,7 +3,8 @@ Unit tests: AQI categorisation and air data helpers.
 """
 
 from app.schemas import AirSnapshot
-from app.services.air_data import _build_health_warning, _build_plain_summary, categorise_aqi
+from app.services.air_data import _build_health_warning, _build_plain_summary
+from app.services.aqi import categorise_aqi
 
 
 class TestCategoriseAqi:
@@ -62,7 +63,7 @@ class TestCategoriseAqi:
         assert key == "good"
 
     def test_none_aqi(self):
-        key, label, icon = categorise_aqi(None)
+        key, _label, icon = categorise_aqi(None)
         assert key == "unknown"
         assert icon == "❓"
 
@@ -121,7 +122,7 @@ class TestHealthWarning:
         return AirSnapshot(lat=0, lon=0, aqi=aqi)
 
     def test_no_warning_good_aqi(self):
-        warn, msg = _build_health_warning(self._snap(50), False)
+        warn, _msg = _build_health_warning(self._snap(50), False)
         assert not warn
 
     def test_warning_at_201(self):
